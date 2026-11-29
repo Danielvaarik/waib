@@ -97,6 +97,12 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:
 button:disabled{opacity:.5;cursor:default}
 .status{margin:0 0 10px;font-size:14px;color:var(--mut);text-align:center}.status .ok{color:var(--pos)}.status .off{color:var(--neu)}
 button.lnk{flex:none;display:inline;width:auto;padding:0;border:0;background:none;color:var(--acc);text-decoration:underline;font-size:inherit;border-radius:2px}
+.mj{margin:0 0 12px;font-size:15px;color:var(--mut)}.mj b{display:block;font-size:34px;line-height:1.05;color:var(--ink);font-weight:800}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}.tabs button{font-size:13px;padding:6px 10px;min-height:0;border-radius:999px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rw{border-top:1px solid var(--line);padding:10px 0}.tabs+.rw,.grp+.rw{border-top:0}.rw summary{list-style:none;cursor:pointer;display:block}.rw summary::-webkit-details-marker{display:none}
+.rt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}.rt .me{font-size:12px;white-space:nowrap;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}.rt .me.y{color:var(--pos)}.rt .me.n{color:var(--neg)}
+.rw .rb{margin-top:6px}.rp{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:3px}.alone{display:block;font-size:12px;font-weight:700;color:var(--ink);margin-top:3px}.alone::before{content:"● ";color:var(--brand)}
+.rw .q{margin:8px 0 0;font-size:15px;color:var(--ink)}.grp{margin:14px 0 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
 .hist{display:flex;align-items:flex-end;gap:3px;height:70px;margin:4px 0 4px}
 .hist i{flex:1;background:var(--neu);opacity:.45;border-radius:2px 2px 0 0;min-height:3px}
 .hist i.me{background:var(--brand);opacity:1;outline:1.5px solid var(--ink)}
@@ -206,7 +212,7 @@ function intro(err){
  ${err?`<p style="color:var(--neg);font-weight:600;margin:0 0 10px" role="alert">${esc(err)}</p>`:''}
  <div style="margin-top:auto">
  ${need?`${GCID?`<button class="pri" style="width:100%" id="lgn">Logi sisse Google'iga ja ${k?'jätka':'alusta'}</button>
- <p class="small" style="text-align:center;margin:8px 0 12px">Sisse logides näed iga väite järel koondtulemust: mitmele protsendile vastajatest see meeldis. Nupule vajutades nõustud, et sinu vastused liidetakse anonüümselt üldarvudele; antud vastust ei saa hiljem muuta. <a href="privaatsus.html">Loe täpsemalt</a></p>`:''}
+ <p class="small" style="text-align:center;margin:8px 0 12px">Sisse logides näed lõpus koondtulemust: mitmele protsendile vastajatest iga väide meeldis. Nupule vajutades nõustud, et sinu vastused liidetakse anonüümselt üldarvudele; antud vastust ei saa hiljem muuta. <a href="privaatsus.html">Loe täpsemalt</a></p>`:''}
  <button style="width:100%" id="gst">Jätka sisse logimata</button>
  <p class="small" style="text-align:center;margin-top:8px">Sisse logimata koondtulemust ei näe ja sinu vastused jäävad ainult sinu seadmesse.</p>`
  :`${status}<button class="pri" style="width:100%" id="go">${fd?'Vaata oma tulemust':k?`Jätka (${k}/${C.length})`:'Alusta'}</button>
@@ -268,37 +274,29 @@ async function pick(v){
  ans[c.id]=v;
  if(r)res[c.id]=[+r.likes||0,+r.dislikes||0,r.status==='ok'?1:0];
  save();
- if(!DEMO&&!sess)return done()?summary():card(); // sisse logimata: teiste tulemust ei näidata
- result(c,v);
+ return done()?summary():card(); // koondtulemust näidatakse alles lõpus, et lükkamine ei katkeks
 }
-// Teiste vastused sellele kaardile: koondarv miinus sinu enda äsja loetud vastus.
-function others(c){
- const r=res[c.id];if(!r)return null;
- const mine=r[2]?1:0,y=r[0]-(mine&&ans[c.id]===1?1:0),n=r[1]-(mine&&ans[c.id]===0?1:0),t=y+n;
- return t>0?{y,n,t,p:y/t}:{y:0,n:0,t:0,p:0};
+let PCT={},MODE='o';
+// Üks rida väite kohta: sinu valik ja (kui koondtulemus on käes) vastajate jagunemine.
+function rowHTML(c){
+ const u=safeUrl(c.url),p=PCT[c.id],v=ans[c.id],py=p==null?0:Math.round(p*100),min=p!=null&&p!==.5&&(p>.5?1:0)!==v;
+ return `<details class="rw"><summary><span class="rt"><b>${esc(c.name)}</b><span class="me ${v?'y':'n'}">${v?'❤️ sulle meeldis':'👎 sulle ei meeldinud'}</span></span>
+ ${p==null?'':`<span class="split rb"><i class="y" style="width:${p*100}%"></i><i class="n" style="width:${(1-p)*100}%"></i></span>
+ <span class="rp"><span>meeldis ${py}%</span><span>ei meeldinud ${100-py}%</span></span>${min?'<span class="alone">Sa olid vähemuses</span>':''}`}</summary>
+ <p class="q">${esc(c.claim)}</p>${u?`<p class="small" style="margin:4px 0 0"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.src||'Allikas')} ↗</a></p>`:''}</details>`;
 }
-function result(c,v){
- phase='result';
- const o=others(c),last=done();
- const hd=app.querySelector('header');if(hd)hd.innerHTML=`<span>${i+1} / ${C.length}</span>${seg(-1)}`;
- const body=!o?'<p class="small" style="margin:0">Näidisrežiimis koondtulemust ei ole.</p>':
-  !o.t?'<p style="margin:0;font-size:16px"><b>Oled selle väite esimene vastaja.</b></p><p class="small" style="margin:4px 0 0">Koondtulemus ilmub siia kohe, kui keegi veel vastab.</p>':
-  `<div class="vs"><span class="n">👎 ${Math.round((1-o.p)*100)}%</span><span class="y">${Math.round(o.p*100)}% ❤️</span></div>
-  <div class="split vsbar"><i class="n" style="width:${(1-o.p)*100}%"></i><i class="y" style="width:${o.p*100}%"></i></div>
-  <p style="margin:10px 0 0;font-size:16px">${o.t===1?'Seni on vastanud üks inimene peale sinu ja tema valik oli '+(o.y?'„meeldib“':'„ei meeldi“')+'.':`Ülejäänud vastajatest oli sinuga sama meelt <b>${Math.round((v?o.p:1-o.p)*100)}%</b>.`}</p>
-  <p class="small" style="margin:4px 0 0">${o.t===1?'':`Arvesse on võetud ${o.t} vastajat peale sinu. Üksikute inimeste vastuseid ei näe keegi.`}</p>`;
- $('stage').innerHTML=`<div class="card rescard" id="rc" style="--tc:${tc(c.tag)}">${headHTML(c)}
- <p class="yours">Sinu valik: <b class="${v?'y':'n'}">${v?'❤️ Meeldib':'👎 Ei meeldi'}</b></p>
- <div class="oth"><span class="tag">Vastajad kokku</span>${body}</div>
- <div class="foot" style="border-top:0;display:block"><div class="timer"><i id="tm"></i></div><button class="pri" id="nx" style="width:100%;margin-top:10px">${last?'Vaata kokkuvõtet':'Järgmine'}</button></div></div>`;
- let t=null;
- advance=()=>{if(phase!=='result')return;clearTimeout(t);advance=null;last?summary():card()};
- $('nx').onclick=advance;$('nx').focus();
- const ms=o&&o.t?3200:1800;
- const tm=$('tm');tm.style.transition='none';tm.style.width='0%';
- requestAnimationFrame(()=>requestAnimationFrame(()=>{tm.style.transition=`width ${ms}ms linear`;tm.style.width='100%'}));
- t=setTimeout(()=>advance&&advance(),ms);
- $('rc').onpointerdown=()=>{clearTimeout(t);tm.style.transition='none';tm.style.width='0%'}; // puudutus peatab taimeri
+function list(){
+ const box=$('rows');if(!box)return;
+ const has=Object.keys(PCT).length>0;if(!has&&MODE==='d')MODE='o';
+ let L=C.map((c,k)=>({c,k}));
+ if(MODE==='d'){const key=x=>{const p=PCT[x.c.id];return p==null?2:ans[x.c.id]?p:1-p};L.sort((a,b)=>key(a)-key(b)||a.k-b.k)}
+ if(MODE==='t')L.sort((a,b)=>String(a.c.tag||'Muu').localeCompare(String(b.c.tag||'Muu'),'et')||a.k-b.k);
+ const tabs=[['d','Kus erinesid'],['o','Järjekorras'],['t','Teema järgi']].filter(t=>has||t[0]!=='d');
+ let last=null;
+ box.innerHTML=`<div class="tabs">${tabs.map(t=>`<button data-m="${t[0]}" aria-pressed="${MODE===t[0]}">${t[1]}</button>`).join('')}</div>
+ ${L.map(x=>{let h='';const t=x.c.tag||'Muu';if(MODE==='t'&&t!==last){last=t;h=`<p class="grp"><i class="dot" style="background:${tc(t)}"></i>${esc(t)}</p>`}return h+rowHTML(x.c)}).join('')}
+ <p class="small" style="margin:10px 0 0;text-align:center">Real vajutades avaneb väide ja allikas.</p>`;
+ box.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{MODE=b.dataset.m;list()});
 }
 function split(y,n,tot){return `<div class="split"><i class="y" style="width:${y/tot*100}%"></i><i class="n" style="width:${n/tot*100}%"></i></div>`}
 function summary(){
@@ -318,18 +316,18 @@ function summary(){
  <div class="big"><div class="n"><b>👎 ${N}</b>ei meeldinud</div><div class="y"><b>❤️ ${L}</b>meeldis</div></div>
  ${seg(-1,true)}
  <p class="small" style="margin:6px 0 0">Sinu ${C.length} valikut järjest: kõrge tulp meeldis, madal ei meeldinud.</p>
- <h3>Kuhu sa vastajate seas asetud</h3>
+ <h3>Sina ja teised vastajad</h3>
  <div class="box" id="cmp"></div>
+ <div class="box" id="rows"></div>
  <h3>Kelle väited sulle meeldisid</h3>
  <div class="box">${note?`<p style="margin:0 0 8px;font-size:15px">${esc(note)}</p>`:''}${rows(grOrdered,mx(gr),GN)}</div>
  ${Object.keys(pa).length?`<div class="box">${rows(pa,mx(pa))}</div>`:''}
  <h3>Teemade kaupa</h3>
  <div class="box">${rows(topics,mx(topics),null,true)}</div>
- <h3>Kõik väited</h3>
- <div class="box"><ul class="dec">${C.map(c=>{const u=safeUrl(c.url);return `<li><span class="s">${ans[c.id]?'❤️':'👎'}</span><span><b>${esc(c.name)}</b>${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.src||'Allikas')} ↗</a>`:''}</span><span class="q">${esc(c.claim)}</span><span class="ot" data-ot="${esc(c.id)}"></span></li>`}).join('')}</ul></div>
  <p class="small" style="margin-top:14px">Väited on allikate põhjal lihtsas keeles ümber sõnastatud. Sinu valik on esimene reaktsioon: väitele, inimesele või mõlemale korraga. See ei ütle, kas väide on tõene. <a href="privaatsus.html">Privaatsus</a></p>
  ${DEMO?'<div class="btns"><button class="pri" id="again">Alusta uuesti</button></div>':''}</div>`;
  if(DEMO)$('again').onclick=()=>{ans={};res={};fin=false;store.del(key());card()};
+ PCT={};MODE='o';list();
  scrollTo(0,0);
  compare(L);
 }
@@ -360,23 +358,23 @@ function draw(box,st,L){
  C.forEach(c=>{const t=cards[c.id];if(!t)return;const y=+t[0]||0,m=y+(+t[1]||0);if(m<2)return;
   const p=y/m;pct[c.id]=p;ag+=ans[c.id]?p:1-p;agN++;
   if(y*2!==m){clear++;if((y*2>m?1:0)===ans[c.id])maj++}});
- document.querySelectorAll('[data-ot]').forEach(el=>{const p=pct[el.dataset.ot];if(p==null)return;el.innerHTML=`<span class="mini"><i style="width:${p*100}%"></i></span>vastajatest meeldis ${Math.round(p*100)}%`});
+ PCT=pct;if(agN)MODE='d';list();
+ const head=clear?`<p class="mj"><b>${maj} / ${clear}</b>korral olid enamusega samal poolel</p>`:'';
  if(n<2||!d.length){
-  box.innerHTML=`<b>Oled esimene, kes selle komplekti lõpuni tegi.</b><br><span class="small">Võrdlus ilmub siia kohe, kui keegi teine on samuti kõik ${C.length} väidet läbi käinud.</span>`;
+  box.innerHTML=`${head}<b>Oled esimene, kes selle komplekti lõpuni tegi.</b><br><span class="small">Võrdlus ilmub siia kohe, kui keegi teine on samuti kõik ${C.length} väidet läbi käinud.</span>`;
   return;
  }
  const dmax=Math.max(1,...d);
  let tot=0,below=0;d.forEach((x,k)=>{tot+=k*x;if(k<L)below+=x});
- box.innerHTML=`<div class="hist" aria-hidden="true">${d.map((x,k)=>`<i class="${k===L?'me':''}" style="height:${Math.max(4,x/dmax*100)}%"></i>`).join('')}</div>
+ box.innerHTML=`${head}<p class="small" style="margin:0 0 4px"><b style="color:var(--ink)">Kui paljud väited meeldisid</b></p><div class="hist" aria-hidden="true">${d.map((x,k)=>`<i class="${k===L?'me':''}" style="height:${Math.max(4,x/dmax*100)}%"></i>`).join('')}</div>
  <div class="ends"><span>ei meeldi miski</span><span>meeldib kõik</span></div>
  <p class="small" style="margin:6px 0 0">Tulbad näitavad, mitu vastajat sai iga tulemuse. Värviline tulp on sinu oma.</p>
  <p style="margin:12px 0 0;font-size:15px">Sulle meeldis <b>${L}</b> väidet ${C.length}-st; vastajatele keskmiselt <b>${(tot/n).toFixed(1).replace('.',',')}</b>. Sulle meeldis rohkem väiteid kui <b>${Math.round(below/n*100)}%</b> vastajatest.</p>
- ${agN?`<p style="margin:8px 0 0;font-size:15px">Juhusliku vastajaga langeb sinu valik kokku keskmiselt <b>${Math.round(ag/agN*100)}%</b> väidete puhul${clear?`; enamusega olid samal poolel <b>${maj}</b> väite puhul ${clear}-st`:''}.</p>`:''}
+ ${agN?`<p style="margin:8px 0 0;font-size:15px">Juhusliku vastajaga langeb sinu valik kokku keskmiselt <b>${Math.round(ag/agN*100)}%</b> väidete puhul.</p>`:''}
  <p class="small" style="margin:8px 0 0">Lõpuni vastanuid on ${n}, sina kaasa arvatud.</p>`;
 }
 addEventListener('keydown',e=>{
  if(phase==='card'&&!busy){if(e.key=='ArrowLeft')pick(0);if(e.key=='ArrowRight')pick(1)}
- else if(phase==='result'&&advance&&(e.key=='ArrowRight'||e.key=='ArrowLeft')){e.preventDefault();advance()}
 });
 boot();
 </script></body></html>
