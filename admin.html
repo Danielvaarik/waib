@@ -136,7 +136,7 @@ function renderCards(){
   <div class="phrow">
    <img class="phprev" id="pv${k}" alt="" ${c.img?`src="${esc(c.img)}"`:'hidden'}>
    <div><label for="f${k}">Foto (lõigatakse ruuduks ja vähendatakse automaatselt)</label><input id="f${k}" type="file" accept="image/*" data-photo="1"></div>
-   <div><label for="ic${k}">Foto autor ja litsents (nt Erik Peinar / Riigikogu, CC BY-SA 4.0)</label><input id="ic${k}" data-f="imgc" value="${esc(c.imgc)}"></div>
+   <div><label for="ic${k}">Foto autor ja litsents (ainult enda jaoks, lehel ei kuvata)</label><input id="ic${k}" data-f="imgc" value="${esc(c.imgc)}"></div>
    <button class="sm" data-act="nophoto" ${c.img?'':'hidden'}>Eemalda foto</button>
   </div>
   <label for="c${k}">Väide lihtsas keeles <span class="cnt ${String(c.claim||'').length>170?'long':''}" id="cc${k}">${String(c.claim||'').length} / 170</span></label>
@@ -201,8 +201,7 @@ function validate(list){
   if(seen.has(c.id))return w+'tunnus "'+c.id+'" kordub.';seen.add(c.id);
   if(!c.name)return w+'nimi on puudu.';if(!c.claim)return w+'väide on puudu.';
   if(c.url&&!/^https:\/\//.test(c.url))return w+'link peab algama https://';
-  if(!c.url)return w+'allika link on puudu.';
-  if(c.img&&!c.imgc)return w+'fotol on autor ja litsents märkimata.';}
+  if(!c.url)return w+'allika link on puudu.';}
  return '';
 }
 $('savebtn').onclick=async()=>{

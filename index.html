@@ -234,7 +234,6 @@ function cardHTML(c,front){
  const u=safeUrl(c.url),im=safeImg(c.img);
  return `${headHTML(c)}
  ${front?`<p class="claim">${esc(c.claim)}</p><p class="ctx">${esc(c.ctx||'')}</p>
- ${im&&c.imgc?`<p class="cred">Foto: ${esc(c.imgc)}</p>`:''}
  <div class="foot"><span>${esc(c.date||'')}</span>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.src||'Allikas')} ↗</a>`:`<span>${esc(c.src||'')}</span>`}</div>
  <span class="stamp y" id="sy">❤️ MEELDIB</span><span class="stamp n" id="sn">👎 EI MEELDI</span>`:''}`;
 }
