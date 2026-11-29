@@ -1,13 +1,13 @@
 {
  "name": "Waib",
  "short_name": "Waib",
- "description": "Nädala vaibid: 20 väidet Eesti inforuumist.",
+ "description": "20 väidet selle nädala uudistest. Milline meeldib, milline mitte?",
  "lang": "et",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#FFD60A",
- "theme_color": "#FFD60A",
+ "background_color": "#F2F1E6",
+ "theme_color": "#10261F",
  "icons": [
   {
    "src": "icon-192.png",
